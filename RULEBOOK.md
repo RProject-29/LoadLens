@@ -58,7 +58,7 @@ Living governance document for **Team GMR** during **Winter Hacks (WeMakeDevs x 
 
 | Date | Tool / Model | Purpose / Scope | Team Member |
 | :--- | :--- | :--- | :--- |
-| _TBD_ | _None logged yet_ | | |
+| 2026-12-17 | Antigravity (Gemini 4 Hydrogen) | Project scaffolding, seed data, and backend/frontend implementation | Team GMR |
 
 ---
 
@@ -66,3 +66,10 @@ Living governance document for **Team GMR** during **Winter Hacks (WeMakeDevs x 
 
 ### 2026-12-17
 - **Step 1 — Project Scaffold & Seed Data:** Created base directory layout (`frontend/`, `backend/optimizer/`, `backend/city_advisor/`, `data/`), initialized `RULEBOOK.md` and `README.md`, authored `data/cities_tariffs.json` (Mumbai, Pune, Delhi, Bengaluru, Shirpur) and `data/presets.json` (Hostel 3 kW, Home 5 kW, Family 7 kW), and marked Step 1 complete in `CONTEXT.md`.
+- **Step 2 — City Advisor Backend:** Created `backend/requirements.txt`, `backend/city_advisor/lambda_function.py` (DynamoDB `GeyserGuardData` reader with `USE_LOCAL_DATA` offline fallback, IST live peak/off-peak status, CORS, `Decimal` serialization, and CloudWatch JSON logs), and `backend/city_advisor/test_city_advisor.py` (6/6 unit tests passing).
+- **Step 3 — Optimizer & Conflict Engine:** Created `backend/optimizer/lambda_function.py` (`POST /optimize` staggered scheduler, DynamoDB tariff lookup with `USE_LOCAL_DATA` fallback, timeline generator for Recharts, verified trade-off conflict suggestions, and CloudWatch JSON logs) and `backend/optimizer/test_optimizer.py` (6/6 unit tests passing).
+- **Step 4 — DynamoDB Seeder & Local Dev Server:** Created `backend/seed_dynamodb.py` (idempotent `GeyserGuardData` table creation & `Decimal` batch seeder with `--dry-run`), `backend/local_server.py` (local HTTP bridge on port `8000` forwarding `/city-advisor` and `/optimize` to the Lambda handlers), and `backend/test_seed_and_server.py` (2/2 tests passing).
+- **Step 5 — Frontend Scaffold & API Client:** Initialized `frontend/` with React 19, Vite 6, Tailwind CSS v4 (`@tailwindcss/vite`), Recharts, `.env.example`, `frontend/src/services/api.js` (`fetchCityAdvisor`, `optimizeSchedule`), and verified `npm --prefix frontend run build` (`1.56s`, `0` errors).
+- **Step 6 — Macro City Peak-Load Advisor UI:** Created `frontend/src/components/CityAdvisor.jsx` (city selector, IST peak/off-peak status badges, tariff cards, winter action tip, demo hour switcher, and Recharts 24h tariff/load bar chart) and `frontend/src/pages/Dashboard.jsx`, wired into `frontend/src/App.jsx` (`npm --prefix frontend run build` passed in `4.10s`).
+- **Step 7 — Micro Morning Load Scheduler UI:** Created `frontend/src/components/ApplianceForm.jsx` (preset pills, breaker limit & window inputs, appliance CRUD, simultaneous trip-risk meter, Test Conflict Demo button), `frontend/src/components/LoadChart.jsx` (Recharts step-load `AreaChart` with breaker `ReferenceLine`, savings KPIs, and switch on/off schedule cards), and `frontend/src/components/ConflictBanner.jsx` (one-click verified trade-off patches), integrated into `frontend/src/pages/Dashboard.jsx` (`npm --prefix frontend run build` passed in `4.09s`; 14/14 backend tests passing).
+- **Step 8 — AWS Packaging & Deployment Documentation:** Created `backend/package_lambdas.py` (packages `city_advisor.zip` and `optimizer.zip` under `dist/lambdas/`), and completed `README.md` with AWS architecture, local dev instructions, DynamoDB/Lambda/API Gateway/Amplify deployment steps, API reference, and AI tools disclosure.

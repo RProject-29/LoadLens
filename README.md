@@ -2,17 +2,17 @@
 
 **A zero-hardware winter morning load scheduler and city peak-load advisor that prevents MCB trips and peak-tariff spikes for Indian homes and hostels.**
 
-Built by **Team GMR** (Rohit Patil, Mrunal Bhavsar, Gautami Desale) for **Winter Hacks (WeMakeDevs x AWS Builder Center)**.
+Built by **Team GMR** (**Rohit Patil**, **Mrunal Bhavsar**, **Gautami Desale**) for **Winter Hacks (WeMakeDevs × AWS Builder Center)**.
 
 ---
 
 ## Why GeyserGuard?
 
-During Indian winter mornings, running high-wattage appliances simultaneously—such as a storage geyser (2000 W), room heater (1500–2000 W), electric kettle (1500 W), and induction cooktop (1800 W)—frequently trips MCB breakers in 3 kW hostels and 5 kW homes and pushes consumption into peak electricity tariff hours.
+During Indian winter mornings, running high-wattage appliances simultaneously—such as a storage geyser (`2000 W`), room heater (`1500–2000 W`), electric kettle (`1500 W`), and induction cooktop (`1800 W`)—trips MCB breakers in `3 kW` hostels and `5 kW` homes and pushes usage into peak electricity tariff hours.
 
 GeyserGuard solves this in pure software across two layers:
-1. **Macro Layer — City Peak-Load Advisor:** Displays live peak vs. off-peak grid status, a 24-hour tariff/load curve, and actionable tips for the selected Indian city immediately on load.
-2. **Micro Layer — Morning Load Scheduler & Conflict Engine:** Computes a staggered, conflict-free appliance schedule within your breaker limit (`W`/`kW`) and deadlines—or returns concrete, one-click trade-off suggestions when a combination is physically impossible.
+1. **Layer 1 — Macro City Peak-Load Advisor:** Loads immediately on page open with live IST peak/normal/off-peak grid status, active `₹/kWh` tariff rates, next off-peak window, actionable winter tips, and a 24-hour Recharts tariff/load curve for **Mumbai, Pune, Delhi, Bengaluru, and Shirpur**.
+2. **Layer 2 — Micro Morning Load Scheduler & Smart Conflict Engine:** Takes an MCB breaker limit (`W`/`kW`), morning window, and appliances (`watts`, `duration_mins`, `ready_by`, `priority`, `flexible`) and computes a staggered, conflict-free schedule that never exceeds the breaker limit—or returns `status: "conflict"` with **1–2 verified, one-click trade-off suggestions** when a combination is physically impossible.
 
 ---
 
@@ -22,25 +22,23 @@ GeyserGuard solves this in pure software across two layers:
 User Browser
     │
     ▼
-AWS Amplify (React + Vite + Tailwind + Recharts)
+AWS Amplify (React + Vite + Tailwind v4 + Recharts)
     │  HTTPS (REST / JSON)
     ▼
-Amazon API Gateway
-    ├──► AWS Lambda: city_advisor  ──► Amazon DynamoDB (GeyserGuardData)
-    └──► AWS Lambda: optimizer     ──► Amazon DynamoDB (GeyserGuardData)
-            │
-            ├──► Amazon CloudWatch (Structured logs & execution traces)
-            └──► Amazon EventBridge + Amazon SNS (Optional timed alerts)
+Amazon API Gateway (HTTP API)
+    ├──► GET  /city-advisor ──► AWS Lambda: city_advisor ──► Amazon DynamoDB (GeyserGuardData)
+    └──► POST /optimize     ──► AWS Lambda: optimizer    ──► Amazon DynamoDB (GeyserGuardData)
+                                        │
+                                        └──► Amazon CloudWatch (Structured JSON Logs)
 ```
 
 | AWS Service | Role in GeyserGuard |
 | :--- | :--- |
 | **AWS Amplify** | Hosts the React + Vite frontend (`frontend/`). |
-| **Amazon API Gateway** | Exposes HTTP/REST endpoints to the frontend client. |
-| **AWS Lambda** | Runs Python serverless functions for city tariff lookup (`backend/city_advisor/`) and morning load optimization (`backend/optimizer/`). |
+| **Amazon API Gateway** | Exposes `GET /city-advisor` and `POST /optimize` with CORS. |
+| **AWS Lambda** | Python serverless handlers (`backend/city_advisor/` & `backend/optimizer/`). |
 | **Amazon DynamoDB** | Single-table store (`GeyserGuardData`, keys `pk` / `sk`) seeded from `data/`. |
-| **Amazon CloudWatch** | Captures Lambda execution logs, conflict diagnostics, and latency metrics. |
-| **Amazon EventBridge & SNS** | Optional scheduled reminders to switch appliances on/off on time. |
+| **Amazon CloudWatch** | Captures structured JSON execution logs from both Lambda functions. |
 
 ---
 
@@ -48,26 +46,110 @@ Amazon API Gateway
 
 ```text
 WinterHack/
-├── frontend/                  # React + Vite + Tailwind + Recharts UI
+├── frontend/                  # React + Vite + Tailwind v4 + Recharts UI
+│   ├── src/components/        # CityAdvisor, ApplianceForm, LoadChart, ConflictBanner
+│   ├── src/pages/             # Dashboard.jsx
+│   └── src/services/api.js    # API Gateway client (VITE_API_BASE_URL)
 ├── backend/
-│   ├── optimizer/             # AWS Lambda: scheduling + conflict & trade-off engine
-│   └── city_advisor/          # AWS Lambda: DynamoDB city peak/off-peak advisor
+│   ├── city_advisor/          # Lambda: GET /city-advisor + unit tests
+│   ├── optimizer/             # Lambda: POST /optimize + conflict engine + unit tests
+│   ├── seed_dynamodb.py       # Idempotent DynamoDB table creator & Decimal seeder
+│   ├── local_server.py        # Local HTTP bridge for offline/dev testing
+│   ├── package_lambdas.py     # Builds dist/lambdas/*.zip for AWS Lambda upload
+│   └── requirements.txt       # boto3>=1.34.0
 ├── data/
-│   ├── cities_tariffs.json    # 5 Indian cities: Mumbai, Pune, Delhi, Bengaluru, Shirpur
+│   ├── cities_tariffs.json    # Mumbai, Pune, Delhi, Bengaluru, Shirpur tariff profiles
 │   └── presets.json           # Hostel (3 kW), Home (5 kW), Family (7 kW) presets
-├── CONTEXT.md                 # Living project context & architecture
+├── CONTEXT.md                 # Living project context & progress checklist
 ├── RULEBOOK.md                # Hackathon rules, conventions, AI log & progress log
-└── README.md                  # Project overview & AWS setup guide
+└── README.md                  # Setup, AWS deployment & AI tools disclosure
 ```
 
 ---
 
-## Setup & Deployment
+## Local Development & Verification
 
-> **Status:** Step 1 scaffold complete. Frontend, Lambda handlers, and AWS deployment instructions will be added in upcoming steps.
+### 1. Run Backend Unit Tests
+```powershell
+python -m unittest discover -s backend/city_advisor -v
+python -m unittest discover -s backend/optimizer -v
+python -m unittest backend/test_seed_and_server.py -v
+```
+
+### 2. Start Local API + Frontend
+Terminal 1 (Local API on `http://127.0.0.1:8000` using `USE_LOCAL_DATA=true`):
+```powershell
+python backend/local_server.py
+```
+*(Pass `--use-aws` once your AWS credentials and `GeyserGuardData` table are configured.)*
+
+Terminal 2 (Frontend on `http://localhost:5173`):
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+---
+
+## AWS Deployment Guide
+
+### 1. Seed Amazon DynamoDB (`GeyserGuardData`)
+Preview items offline first:
+```powershell
+python backend/seed_dynamodb.py --dry-run
+```
+Create the `GeyserGuardData` table (`pk` HASH, `sk` RANGE, `PAY_PER_REQUEST`) and upsert all 8 seed items (`5` cities + `3` presets):
+```powershell
+pip install -r backend/requirements.txt
+python backend/seed_dynamodb.py --create-table --region ap-south-1
+```
+
+### 2. Package & Deploy AWS Lambda Functions
+Generate deployment zip bundles (`dist/lambdas/city_advisor.zip` and `dist/lambdas/optimizer.zip`):
+```powershell
+python backend/package_lambdas.py
+```
+In AWS Lambda (`ap-south-1`, runtime **Python 3.12** or **Python 3.13**):
+1. Create an execution role with `AWSLambdaBasicExecutionRole` (for **CloudWatch Logs**) and DynamoDB read permissions (`dynamodb:GetItem`, `dynamodb:Scan`) on `GeyserGuardData`.
+2. Create two functions (`geyserguard-city-advisor` and `geyserguard-optimizer`), upload their `.zip` bundles, set handler to `lambda_function.lambda_handler`, and set environment variable `DYNAMODB_TABLE=GeyserGuardData` (leave `USE_LOCAL_DATA` unset or `false`).
+
+### 3. Configure Amazon API Gateway
+1. Create an **HTTP API** in Amazon API Gateway.
+2. Add routes:
+   - `GET /city-advisor` → `geyserguard-city-advisor`
+   - `POST /optimize` → `geyserguard-optimizer`
+3. Enable CORS (`Allow-Origin: *`, `Allow-Methods: GET, POST, OPTIONS`, `Allow-Headers: Content-Type, Authorization`).
+4. Copy the Invoke URL (e.g., `https://<api-id>.execute-api.ap-south-1.amazonaws.com`).
+
+### 4. Deploy Frontend to AWS Amplify
+1. Connect the GitHub repository in **AWS Amplify** with app root `frontend/` (build command: `npm ci && npm run build`, output directory: `dist`).
+2. Set environment variable `VITE_API_BASE_URL` to your API Gateway Invoke URL.
+3. Open the Amplify URL and verify **Amazon CloudWatch** logs show `data_source: "dynamodb"` for both Lambdas.
+
+---
+
+## API Contract Quick Reference
+
+- **`GET /city-advisor?city=pune&include_presets=true`**
+  - Optional testing query params: `hour=7` or `time=07:30`
+  - Returns `status: "ok"`, `data_source`, `advisor` (live IST status + 24h `hourly_profile`), `available_cities`, and `presets`.
+- **`POST /optimize`**
+  ```json
+  {
+    "city_id": "pune",
+    "breaker_limit_watts": 3000,
+    "window": { "start": "06:00", "end": "09:00" },
+    "appliances": [
+      { "id": "geyser", "name": "Storage Geyser (15L)", "watts": 2000, "duration_mins": 20, "ready_by": "07:30", "priority": "high", "flexible": false },
+      { "id": "kettle", "name": "Electric Kettle", "watts": 1500, "duration_mins": 10, "ready_by": "07:45", "priority": "high", "flexible": true }
+    ]
+  }
+  ```
+  - Returns `status: "ok"` (staggered `schedule`, `timeline`, `summary`) or `status: "conflict"` with 1–2 verified one-click `suggestions`.
 
 ---
 
 ## AI Tools Disclosure
 
-All AI coding tools used during development are tracked in [`RULEBOOK.md`](./RULEBOOK.md) and will be listed here prior to final submission.
+- **Antigravity (Gemini 4 Hydrogen)** — Used by Team GMR during the hackathon window (`2026-12-17`) for scaffolding, backend Lambda logic, unit tests, React + Tailwind + Recharts frontend components, and documentation (tracked in [`RULEBOOK.md`](./RULEBOOK.md)).
