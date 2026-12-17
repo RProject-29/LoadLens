@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0",
+  "presets": [
+    {
+      "pk": "PRESET#hostel_3kw",
+      "sk": "CONFIG#v1",
+      "preset_id": "hostel_3kw",
+      "name": "Hostel (3 kW)",
+      "description": "Tight 3 kW / 15 A hostel room or 1BHK circuit where two heavy heaters will trip the MCB.",
+      "breaker_limit_kw": 3,
+      "breaker_limit_watts": 3000,
+      "default_window": {
+        "start": "06:00",
+        "end": "09:00"
+      },
+      "appliances": [
+        {
+          "id": "geyser_15l",
+          "name": "Storage Geyser (15L)",
+          "watts": 2000,
+          "duration_mins": 20,
+          "ready_by": "07:30",
+          "priority": "high",
+          "flexible": false
+        },
+        {
+          "id": "electric_kettle",
+          "name": "Electric Kettle",
+          "watts": 1500,
+          "duration_mins": 10,
+          "ready_by": "07:45",
+          "priority": "high",
+          "flexible": true
+        },
+        {
+          "id": "room_heater",
+          "name": "Room Heater",
+          "watts": 1200,
+          "duration_mins": 25,
+          "ready_by": "08:00",
+          "priority": "medium",
+          "flexible": true
+        }
+      ]
+    },
+    {
+      "pk": "PRESET#home_5kw",
+      "sk": "CONFIG#v1",
+      "preset_id": "home_5kw",
+      "name": "Home (5 kW)",
+      "description": "Standard 5 kW urban Indian 2BHK apartment balancing bath heating, room warming, and breakfast.",
+      "breaker_limit_kw": 5,
+      "breaker_limit_watts": 5000,
+      "default_window": {
+        "start": "06:00",
+        "end": "09:30"
+      },
+      "appliances": [
+        {
+          "id": "storage_geyser",
+          "name": "Storage Geyser (25L)",
+          "watts": 2000,
+          "duration_mins": 25,
+          "ready_by": "07:30",
+          "priority": "high",
+          "flexible": false
+        },
+        {
+          "id": "room_heater",
+          "name": "Room Heater (Convection)",
+          "watts": 2000,
+          "duration_mins": 30,
+          "ready_by": "07:45",
+          "priority": "medium",
+          "flexible": true
+        },
+        {
+          "id": "induction_cooktop",
+          "name": "Induction Cooktop",
+          "watts": 1800,
+          "duration_mins": 20,
+          "ready_by": "08:30",
+          "priority": "high",
+          "flexible": true
+        },
+        {
+          "id": "electric_kettle",
+          "name": "Electric Kettle",
+          "watts": 1500,
+          "duration_mins": 10,
+          "ready_by": "08:15",
+          "priority": "medium",
+          "flexible": true
+        }
+      ]
+    },
+    {
+      "pk": "PRESET#family_7kw",
+      "sk": "CONFIG#v1",
+      "preset_id": "family_7kw",
+      "name": "Family (7 kW)",
+      "description": "Larger 7 kW 3BHK+ household with dual bathrooms, kitchen appliances, and morning laundry.",
+      "breaker_limit_kw": 7,
+      "breaker_limit_watts": 7000,
+      "default_window": {
+        "start": "05:30",
+        "end": "09:30"
+      },
+      "appliances": [
+        {
+          "id": "master_geyser",
+          "name": "Master Bath Geyser (25L)",
+          "watts": 2000,
+          "duration_mins": 25,
+          "ready_by": "07:00",
+          "priority": "high",
+          "flexible": false
+        },
+        {
+          "id": "second_geyser",
+          "name": "Second Bath Instant Geyser",
+          "watts": 3000,
+          "duration_mins": 15,
+          "ready_by": "07:45",
+          "priority": "high",
+          "flexible": false
+        },
+        {
+          "id": "room_heater",
+          "name": "Oil-Filled Room Heater",
+          "watts": 2000,
+          "duration_mins": 35,
+          "ready_by": "07:30",
+          "priority": "medium",
+          "flexible": true
+        },
+        {
+          "id": "induction_cooktop",
+          "name": "Induction Cooktop",
+          "watts": 1800,
+          "duration_mins": 25,
+          "ready_by": "08:30",
+          "priority": "high",
+          "flexible": true
+        },
+        {
+          "id": "washing_machine_heater",
+          "name": "Washing Machine (Warm Wash)",
+          "watts": 2000,
+          "duration_mins": 30,
+          "ready_by": "09:15",
+          "priority": "low",
+          "flexible": true
+        }
+      ]
+    }
+  ]
+}
