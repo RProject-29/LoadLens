@@ -10,7 +10,7 @@ Built by **Team GMR** for **Winter Hacks (WeMakeDevs × AWS Builder Center)**.
 
 - **Public GitHub Repository:** https://github.com/RProject-29/LoadLens
 - **Live Deployed App (AWS Amplify):** _Pending AWS Amplify deployment_
-- **Demo Video (YouTube, < 3 min):** _Pending YouTube upload (verify in signed-out browser)_
+- **Demo Video (YouTube, < 3 min):** https://youtu.be/mKW9TAulk4E
 
 ---
 
