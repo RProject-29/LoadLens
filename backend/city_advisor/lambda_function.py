@@ -1,4 +1,4 @@
-"""AWS Lambda handler for GeyserGuard City Peak-Load Advisor."""
+"""AWS Lambda handler for LoadLens City Peak-Load Advisor."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ except ImportError:  # Allows offline unit testing without boto3 installed
     Attr = None
 
 IST = timezone(timedelta(hours=5, minutes=30), name="IST")
-DEFAULT_TABLE_NAME = "GeyserGuardData"
+DEFAULT_TABLE_NAME = "LoadLensData"
 DEFAULT_CITY_ID = "mumbai"
 
 CORS_HEADERS = {

@@ -1,4 +1,4 @@
-"""Unit tests for the GeyserGuard City Advisor Lambda."""
+"""Unit tests for the LoadLens City Advisor Lambda."""
 
 from __future__ import annotations
 
@@ -102,7 +102,7 @@ class CityAdvisorLambdaTests(unittest.TestCase):
         mock_attr = MagicMock()
 
         with (
-            patch.dict(os.environ, {"USE_LOCAL_DATA": "false", "DYNAMODB_TABLE": "GeyserGuardData"}),
+            patch.dict(os.environ, {"USE_LOCAL_DATA": "false", "DYNAMODB_TABLE": "LoadLensData"}),
             patch.object(lambda_function, "boto3", mock_boto3),
             patch.object(lambda_function, "Attr", mock_attr),
         ):

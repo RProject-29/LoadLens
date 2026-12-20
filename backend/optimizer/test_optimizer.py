@@ -1,4 +1,4 @@
-"""Unit tests for the GeyserGuard Morning Load Optimizer Lambda."""
+"""Unit tests for the LoadLens Morning Load Optimizer Lambda."""
 
 from __future__ import annotations
 

@@ -48,3 +48,10 @@ export function optimizeSchedule(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function sendScheduleAlert(payload) {
+  return requestJson("/alerts", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

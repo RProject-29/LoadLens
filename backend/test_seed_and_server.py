@@ -31,7 +31,7 @@ class SeedAndServerTests(unittest.TestCase):
         self.assertEqual(len(items), 8)  # 5 cities + 3 presets
         for item in items:
             self.assertFalse(_contains_float(item), msg=f"Found raw float in {item.get('pk')}")
-        self.assertEqual(seed_dynamodb.seed_table("GeyserGuardData", dry_run=True), 8)
+        self.assertEqual(seed_dynamodb.seed_table("LoadLensData", dry_run=True), 8)
 
     def test_local_server_routes(self) -> None:
         server = local_server.create_server(host="127.0.0.1", port=0, use_aws=False)

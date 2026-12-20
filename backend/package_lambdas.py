@@ -1,4 +1,4 @@
-"""Package GeyserGuard AWS Lambda functions into deployment-ready zip archives."""
+"""Package LoadLens AWS Lambda functions into deployment-ready zip archives."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import argparse
 import zipfile
 from pathlib import Path
 
-LAMBDAS = ("city_advisor", "optimizer")
+LAMBDAS = ("city_advisor", "optimizer", "alerts")
 
 
 def package_lambdas(output_dir: Path, include_data: bool = False) -> list[Path]:
@@ -37,7 +37,7 @@ def package_lambdas(output_dir: Path, include_data: bool = False) -> list[Path]:
 
 def main() -> None:
     repo_root = Path(__file__).resolve().parents[1]
-    parser = argparse.ArgumentParser(description="Package GeyserGuard AWS Lambda zip bundles")
+    parser = argparse.ArgumentParser(description="Package LoadLens AWS Lambda zip bundles")
     parser.add_argument(
         "--out",
         default=str(repo_root / "dist" / "lambdas"),

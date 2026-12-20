@@ -1,4 +1,4 @@
-"""Lightweight local HTTP dev server wrapping GeyserGuard AWS Lambda handlers."""
+"""Lightweight local HTTP dev server wrapping LoadLens AWS Lambda handlers."""
 
 from __future__ import annotations
 
@@ -25,12 +25,13 @@ def _load_handler(module_name: str, file_path: Path) -> Any:
 BACKEND_DIR = Path(__file__).resolve().parent
 CITY_ADVISOR_HANDLER = _load_handler("city_advisor_lambda", BACKEND_DIR / "city_advisor" / "lambda_function.py")
 OPTIMIZER_HANDLER = _load_handler("optimizer_lambda", BACKEND_DIR / "optimizer" / "lambda_function.py")
+ALERTS_HANDLER = _load_handler("alerts_lambda", BACKEND_DIR / "alerts" / "lambda_function.py")
 
 
-class GeyserGuardDevHandler(BaseHTTPRequestHandler):
+class LoadLensDevHandler(BaseHTTPRequestHandler):
     """Route local HTTP requests to the Lambda handlers using API Gateway event format."""
 
-    server_version = "GeyserGuardLocalDev/1.0"
+    server_version = "LoadLensLocalDev/1.0"
 
     def _send_lambda_response(self, resp: dict[str, Any]) -> None:
         status_code = int(resp.get("statusCode", 200))
@@ -53,6 +54,9 @@ class GeyserGuardDevHandler(BaseHTTPRequestHandler):
         if path == "/optimize":
             self._send_lambda_response(OPTIMIZER_HANDLER({"httpMethod": "OPTIONS"}, None))
             return
+        if path == "/alerts":
+            self._send_lambda_response(ALERTS_HANDLER({"httpMethod": "OPTIONS"}, None))
+            return
         self._send_lambda_response(CITY_ADVISOR_HANDLER({"httpMethod": "OPTIONS"}, None))
 
     def do_GET(self) -> None:
@@ -63,7 +67,7 @@ class GeyserGuardDevHandler(BaseHTTPRequestHandler):
                 {
                     "statusCode": 200,
                     "headers": {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"},
-                    "body": json.dumps({"status": "ok", "service": "geyserguard-local-dev"}),
+                    "body": json.dumps({"status": "ok", "service": "loadlens-local-dev"}),
                 }
             )
             return
@@ -84,7 +88,7 @@ class GeyserGuardDevHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/")
-        if path != "/optimize":
+        if path not in {"/optimize", "/alerts"}:
             self._send_lambda_response(
                 {
                     "statusCode": 404,
@@ -97,18 +101,19 @@ class GeyserGuardDevHandler(BaseHTTPRequestHandler):
         content_length = int(self.headers.get("Content-Length", "0") or 0)
         raw_body = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
         event = {"httpMethod": "POST", "body": raw_body}
-        self._send_lambda_response(OPTIMIZER_HANDLER(event, None))
+        handler = OPTIMIZER_HANDLER if path == "/optimize" else ALERTS_HANDLER
+        self._send_lambda_response(handler(event, None))
 
 
 def create_server(host: str = "127.0.0.1", port: int = 8000, use_aws: bool = False) -> ThreadingHTTPServer:
     """Create a local dev HTTP server backed by the Lambda handlers."""
     if not use_aws:
         os.environ.setdefault("USE_LOCAL_DATA", "true")
-    return ThreadingHTTPServer((host, port), GeyserGuardDevHandler)
+    return ThreadingHTTPServer((host, port), LoadLensDevHandler)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run local HTTP dev server for GeyserGuard Lambdas")
+    parser = argparse.ArgumentParser(description="Run local HTTP dev server for LoadLens Lambdas")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--use-aws", action="store_true", help="Read live DynamoDB instead of local JSON")
@@ -116,7 +121,7 @@ def main() -> None:
 
     server = create_server(host=args.host, port=args.port, use_aws=args.use_aws)
     mode = "DynamoDB (AWS)" if args.use_aws else "Local JSON (USE_LOCAL_DATA=true)"
-    print(f"GeyserGuard local API listening on http://{args.host}:{args.port} [{mode}]")
+    print(f"LoadLens local API listening on http://{args.host}:{args.port} [{mode}]")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,1 +1,95 @@
 @import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: #faf6f0;
+    background-image:
+      radial-gradient(circle at 12% 4%, rgba(251, 146, 60, 0.14) 0%, transparent 42%),
+      radial-gradient(circle at 88% 8%, rgba(22, 163, 74, 0.08) 0%, transparent 40%);
+    color: #231f1b;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: "Nunito", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes notifDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes notifProgress {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+@keyframes demoTapRing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.1);
+    opacity: 0;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.2s ease-in-out infinite;
+}
+
+.animate-enter {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-notif-drop {
+  animation: notifDrop 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-notif-progress {
+  animation: notifProgress 6.5s linear forwards;
+}
+
+.animate-demo-tap {
+  animation: demoTapRing 0.55s ease-out forwards;
+}

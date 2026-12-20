@@ -1,4 +1,4 @@
-"""AWS Lambda handler for GeyserGuard Morning Load Scheduler & Conflict Engine."""
+"""AWS Lambda handler for LoadLens Morning Load Scheduler & Conflict Engine."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ except ImportError:  # Allows offline unit testing without boto3 installed
     boto3 = None
 
 IST = timezone(timedelta(hours=5, minutes=30), name="IST")
-DEFAULT_TABLE_NAME = "GeyserGuardData"
+DEFAULT_TABLE_NAME = "LoadLensData"
 DEFAULT_CITY_ID = "mumbai"
 DEFAULT_WINDOW = {"start": "06:00", "end": "09:00"}
 DEFAULT_FALLBACK_RATE = 7.5

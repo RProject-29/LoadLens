@@ -9,58 +9,53 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { formatShortHour12h, formatTime12h } from "../utils/formatters";
+import { getText } from "../utils/i18n";
 
-const TIER_STYLES = {
-  peak: {
-    pill: "bg-rose-500/15 text-rose-300 border-rose-500/40",
-    dot: "bg-rose-400",
-    bar: "#f43f5e",
-    label: "Peak",
+const TIER_VISUAL = {
+  off_peak: {
+    card: "border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50/70",
+    pill: "bg-emerald-600 text-white",
+    bar: "#16a34a",
+    cartoon: "/images/status-cheap.jpg",
+    cartoonAlt: "Happy geyser and piggy bank showing cheap electricity hours",
   },
   normal: {
-    pill: "bg-sky-500/15 text-sky-300 border-sky-500/40",
-    dot: "bg-sky-400",
-    bar: "#38bdf8",
-    label: "Normal",
+    card: "border-amber-200 bg-gradient-to-br from-amber-50/80 to-orange-50/60",
+    pill: "bg-amber-600 text-white",
+    bar: "#f59e0b",
+    cartoon: "/images/status-normal.jpg",
+    cartoonAlt: "Calm home running one appliance steadily",
   },
-  off_peak: {
-    pill: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
-    dot: "bg-emerald-400",
-    bar: "#10b981",
-    label: "Off-Peak",
+  peak: {
+    card: "border-rose-200 bg-gradient-to-br from-rose-50 to-orange-50/70",
+    pill: "bg-rose-600 text-white",
+    bar: "#e11d48",
+    cartoon: "/images/status-busy.jpg",
+    cartoonAlt: "Crowded appliances waiting in line during busy peak hours",
   },
 };
 
-const DEMO_TIME_PRESETS = [
-  { label: "Live IST", value: null },
-  { label: "05:00 Off-Peak", value: 5 },
-  { label: "07:00 Peak", value: 7 },
-  { label: "13:00 Midday", value: 13 },
-  { label: "19:00 Eve Peak", value: 19 },
-];
-
-function ChartTooltip({ active, payload }) {
+function ChartTooltip({ active, payload, t }) {
   if (!active || !payload || !payload.length) return null;
   const item = payload[0].payload;
-  const tierInfo = TIER_STYLES[item.tier] || TIER_STYLES.normal;
+  const tierVisual = TIER_VISUAL[item.tier] || TIER_VISUAL.normal;
+  const tierCopy = t.tier[item.tier] || t.tier.normal;
 
   return (
-    <div className="rounded-xl border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs shadow-xl">
-      <div className="flex items-center justify-between gap-4 font-semibold text-slate-100">
-        <span>{item.time} IST</span>
-        <span className={`rounded-full border px-2 py-0.5 text-[10px] ${tierInfo.pill}`}>
-          {tierInfo.label}
+    <div className="rounded-2xl border border-[#E6DDD0] bg-white px-3.5 py-2.5 text-xs shadow-lg">
+      <div className="flex items-center justify-between gap-3 font-bold text-[#231F1B]">
+        <span>{formatTime12h(item.time)}</span>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${tierVisual.pill}`}>
+          {tierCopy.label}
         </span>
       </div>
-      <div className="mt-1.5 space-y-0.5 text-slate-300">
+      <div className="mt-1.5 space-y-0.5 text-[#5C534A] tabular-nums">
         <div>
-          Grid Load Index: <span className="font-semibold text-white">{item.load_index}/100</span>
+          <strong className="text-[#231F1B]">₹{Number(item.rate_inr_per_kwh).toFixed(2)}</strong> {t.perUnit}
         </div>
         <div>
-          Tariff Rate:{" "}
-          <span className="font-semibold text-cyan-300">
-            ₹{Number(item.rate_inr_per_kwh).toFixed(2)}/kWh
-          </span>
+          {t.legendBusy}: <strong className="text-[#231F1B]">{item.load_index}%</strong>
         </div>
       </div>
     </div>
@@ -68,46 +63,37 @@ function ChartTooltip({ active, payload }) {
 }
 
 export default function CityAdvisor({
+  mode = "now",
+  compact = false,
+  t = getText("en"),
   advisor,
-  availableCities = [],
-  selectedCityId,
-  onSelectCity,
   demoHour,
   onChangeDemoHour,
-  dataSource,
+  onGoToPlanner,
   loading,
   error,
   onRetry,
 }) {
   if (loading && !advisor) {
     return (
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 animate-pulse">
-        <div className="h-6 w-56 rounded bg-slate-800" />
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="h-24 rounded-xl bg-slate-800/80" />
-          <div className="h-24 rounded-xl bg-slate-800/80" />
-          <div className="h-24 rounded-xl bg-slate-800/80" />
-        </div>
-        <div className="mt-6 h-56 rounded-xl bg-slate-800/60" />
-      </section>
+      <div className="space-y-4 animate-pulse">
+        <div className="h-44 rounded-3xl bg-[#EFE7DA]" />
+        <div className="h-28 rounded-3xl bg-[#EFE7DA]" />
+      </div>
     );
   }
 
   if (error && !advisor) {
     return (
-      <section className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-6">
-        <h2 className="text-lg font-semibold text-rose-200">Unable to load City Peak-Load Advisor</h2>
-        <p className="mt-1 text-sm text-rose-300/90">{error}</p>
-        <p className="mt-2 text-xs text-slate-400">
-          Make sure the API is running (<code className="text-cyan-300">python backend/local_server.py</code>) or{" "}
-          <code className="text-cyan-300">VITE_API_BASE_URL</code> points to your AWS API Gateway stage.
-        </p>
+      <section className="rounded-3xl border border-rose-200 bg-rose-50 p-6 text-center shadow-sm">
+        <h2 className="text-lg font-extrabold text-rose-900">{t.loadError}</h2>
+        <p className="mt-1 text-sm text-rose-700">{error}</p>
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 rounded-lg bg-rose-500 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-400 transition cursor-pointer"
+          className="mt-4 rounded-2xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-rose-500 transition cursor-pointer"
         >
-          Retry Connection
+          {t.tryAgain}
         </button>
       </section>
     );
@@ -115,60 +101,140 @@ export default function CityAdvisor({
 
   if (!advisor) return null;
 
-  const tierStyle = TIER_STYLES[advisor.current_tier] || TIER_STYLES.normal;
+  const tierVisual = TIER_VISUAL[advisor.current_tier] || TIER_VISUAL.normal;
+  const tierCopy = t.tier[advisor.current_tier] || t.tier.normal;
   const currentTimeSlot = `${String(advisor.current_hour).padStart(2, "0")}:00`;
   const tariffs = advisor.tariffs_inr_per_kwh || {};
 
-  return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6 shadow-xl">
-      {/* Header & Controls */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
-              Layer 1 • Macro City Peak-Load Advisor
-            </span>
-            {dataSource && (
-              <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-[11px] text-slate-300">
-                Source: {dataSource === "dynamodb" ? "AWS DynamoDB" : "Local Seed JSON"}
-              </span>
-            )}
+  const demoTimePresets = [
+    { label: t.previewPresets.now, value: null },
+    { label: t.previewPresets.h5, value: 5 },
+    { label: t.previewPresets.h7, value: 7 },
+    { label: t.previewPresets.h13, value: 13 },
+    { label: t.previewPresets.h19, value: 19 },
+  ];
+
+  if (mode === "now") {
+    return (
+      <div className="space-y-4 animate-enter">
+        {/* Warm Illustrated Hero Banner */}
+        <section className="overflow-hidden rounded-3xl border border-[#EDE5D8] bg-white shadow-[0_8px_28px_-10px_rgba(120,80,40,0.12)]">
+          <div className={compact ? "flex flex-col-reverse" : "grid grid-cols-1 md:grid-cols-12 md:items-center"}>
+            <div className={compact ? "p-4.5" : "p-5 sm:p-6 md:col-span-7"}>
+              <div className="inline-flex items-center gap-2 rounded-full bg-orange-50 border border-orange-200 px-3 py-1 text-xs font-bold text-orange-700">
+                <span className="h-2 w-2 rounded-full bg-orange-500 animate-pulse" />
+                {advisor.city_name} • {formatTime12h(advisor.current_time_ist)}
+              </div>
+              <h2 className={`mt-2.5 font-black tracking-tight text-[#231F1B] leading-tight ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`}>
+                {t.heroTitle}
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-[#5C534A] leading-relaxed">
+                {t.heroDesc}
+              </p>
+
+              <button
+                type="button"
+                onClick={onGoToPlanner}
+                className="mt-3.5 w-full rounded-2xl bg-[#EA580C] px-5 py-3 text-sm font-extrabold text-white shadow-md shadow-orange-600/20 hover:bg-[#DC4E06] active:scale-[0.99] transition cursor-pointer"
+              >
+                {t.heroCta}
+              </button>
+            </div>
+
+            <div className={`bg-[#FAF3E8] p-3 flex items-center justify-center ${compact ? "" : "md:col-span-5"}`}>
+              <img
+                src="/images/hero-morning.jpg"
+                alt="Cozy Indian winter morning geyser and warm tea"
+                className={`${compact ? "h-36" : "h-44 sm:h-52"} w-full rounded-2xl object-cover animate-float-slow`}
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
           </div>
-          <h2 className="mt-1 text-xl font-bold text-white">
-            {advisor.city_name}, {advisor.state}
-          </h2>
-          <p className="text-xs text-slate-400">Utility: {advisor.utility_provider}</p>
-        </div>
+        </section>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-xs text-slate-300">
-            <span className="font-medium text-slate-400">City:</span>
-            <select
-              aria-label="Select Indian City"
-              value={selectedCityId}
-              onChange={(e) => onSelectCity(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm font-medium text-slate-100 focus:border-cyan-400 focus:outline-none"
-            >
-              {availableCities.map((city) => (
-                <option key={city.city_id} value={city.city_id}>
-                  {city.city_name}
-                </option>
-              ))}
-            </select>
-          </label>
+        {/* Big Plain-English Traffic-Light Answer Card + Mood Cartoon */}
+        <section className={`rounded-3xl border p-4.5 sm:p-6 shadow-xs ${tierVisual.card}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#5C534A]">
+              {t.canTurnOnNow}
+            </span>
+            <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${tierVisual.pill}`}>
+              {tierCopy.label}
+            </span>
+          </div>
 
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-slate-950/80 p-1">
-            {DEMO_TIME_PRESETS.map((preset) => {
+          <div className="mt-3 flex items-center gap-3.5">
+            <img
+              src={tierVisual.cartoon}
+              alt={tierVisual.cartoonAlt}
+              className="h-20 w-20 shrink-0 rounded-2xl object-cover bg-[#FAF6F0] border border-white shadow-xs"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+            />
+            <div>
+              <h3 className="text-lg sm:text-xl font-black text-[#231F1B] leading-snug">
+                {tierCopy.headline}
+              </h3>
+              <p className="mt-1 text-xs sm:text-sm text-[#4A423A] leading-relaxed">
+                {tierCopy.subtext}
+              </p>
+            </div>
+          </div>
+
+          <div className={`mt-4 grid grid-cols-1 gap-2.5 ${compact ? "" : "sm:grid-cols-2"}`}>
+            <div className="rounded-2xl bg-white/85 border border-white p-3.5">
+              <div className="text-xs font-semibold text-[#6E6459]">{t.currentRate}</div>
+              <div className="mt-0.5 text-xl font-black text-[#231F1B] tabular-nums">
+                ₹{Number(advisor.current_rate_inr_per_kwh ?? 0).toFixed(2)}{" "}
+                <span className="text-xs font-semibold text-[#6E6459]">{t.perUnit}</span>
+              </div>
+              <div className="mt-1 text-xs text-[#6E6459] tabular-nums">
+                {t.cheapRate}: ₹{Number(tariffs.off_peak ?? 0).toFixed(2)} • {t.busyRate}: ₹
+                {Number(tariffs.peak ?? 0).toFixed(2)}
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white/85 border border-white p-3.5">
+              <div className="text-xs font-semibold text-[#6E6459]">{t.nextCheapWindow}</div>
+              <div className="mt-0.5 text-xl font-black text-emerald-700 tabular-nums">
+                {advisor.next_off_peak_at ? formatTime12h(advisor.next_off_peak_at) : t.activeRightNow}
+              </div>
+              <div className="mt-1 text-xs text-[#6E6459]">
+                {advisor.next_off_peak_at
+                  ? t.bestTimeToSave
+                  : `${t.cheapLastsUntil} ${formatTime12h(advisor.next_peak_at || "06:00")}`}
+              </div>
+            </div>
+          </div>
+
+          {advisor.winter_tip && (
+            <div className="mt-3.5 rounded-2xl bg-white/90 border border-[#EDE5D8] px-4 py-3 text-xs sm:text-sm text-[#3B332C]">
+              <strong className="text-[#EA580C]">
+                {t.tipFor} {advisor.city_name}:{" "}
+              </strong>
+              {advisor.winter_tip}
+            </div>
+          )}
+        </section>
+
+        {/* Preview Time of Day */}
+        <section className="rounded-3xl border border-[#EDE5D8] bg-white p-4 sm:p-5 shadow-xs">
+          <div className="text-xs font-bold text-[#5C534A]">{t.previewTimeTitle}</div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {demoTimePresets.map((preset) => {
               const active = demoHour === preset.value;
               return (
                 <button
                   key={preset.label}
                   type="button"
                   onClick={() => onChangeDemoHour(preset.value)}
-                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition cursor-pointer ${
+                  className={`rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
                     active
-                      ? "bg-cyan-500 text-slate-950 font-semibold"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/70"
+                      ? "bg-[#231F1B] text-white shadow-xs"
+                      : "bg-[#FAF6F0] text-[#5C534A] border border-[#E6DDD0] hover:bg-[#F3ECE1]"
                   }`}
                 >
                   {preset.label}
@@ -176,148 +242,131 @@ export default function CityAdvisor({
               );
             })}
           </div>
-        </div>
+        </section>
       </div>
+    );
+  }
 
-      {/* Live Status KPI Cards */}
-      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Grid Status ({advisor.current_time_ist} IST)</span>
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tierStyle.pill}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${tierStyle.dot}`} />
-              {advisor.status_badge}
-            </span>
+  // mode === "hours"
+  return (
+    <div className="space-y-4 animate-enter">
+      <section className="rounded-3xl border border-[#EDE5D8] bg-white p-5 shadow-[0_8px_28px_-10px_rgba(120,80,40,0.1)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-black text-[#231F1B]">
+              {advisor.city_name} — {t.bestAndBusyTitle}
+            </h2>
+            <p className="text-xs text-[#6E6459]">
+              {t.utilityLabel}: {advisor.utility_provider}
+            </p>
           </div>
-          <p className="mt-2.5 text-sm text-slate-200 leading-relaxed">{advisor.status_message}</p>
+          <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${tierVisual.pill}`}>
+            {t.nowLabel}: {tierCopy.label}
+          </span>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-          <span className="text-xs font-medium text-slate-400">Active Electricity Tariff</span>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-white">
-              ₹{Number(advisor.current_rate_inr_per_kwh ?? 0).toFixed(2)}
-            </span>
-            <span className="text-xs text-slate-400">/ kWh</span>
+        <div className={`mt-4 grid grid-cols-1 gap-3 ${compact ? "" : "sm:grid-cols-2"}`}>
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <div className="text-xs font-extrabold uppercase tracking-wide text-emerald-800">
+              {t.bestCheapBox}
+            </div>
+            <div className="mt-2 space-y-1.5">
+              {(advisor.off_peak_windows || []).map((w, idx) => (
+                <div key={idx} className="flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-950 tabular-nums">
+                  <span>{w.label}</span>
+                  <span>
+                    {formatTime12h(w.start)} – {formatTime12h(w.end)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-400">
-            <span>
-              Off-peak: <strong className="text-emerald-300">₹{Number(tariffs.off_peak ?? 0).toFixed(2)}</strong>
-            </span>
-            <span>
-              Normal: <strong className="text-sky-300">₹{Number(tariffs.normal ?? 0).toFixed(2)}</strong>
-            </span>
-            <span>
-              Peak: <strong className="text-rose-300">₹{Number(tariffs.peak ?? 0).toFixed(2)}</strong>
-            </span>
+
+          <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4">
+            <div className="text-xs font-extrabold uppercase tracking-wide text-rose-800">
+              {t.busyExpensiveBox}
+            </div>
+            <div className="mt-2 space-y-1.5">
+              {(advisor.peak_windows || []).map((w, idx) => (
+                <div key={idx} className="flex items-center justify-between text-xs sm:text-sm font-bold text-rose-950 tabular-nums">
+                  <span>{w.label}</span>
+                  <span>
+                    {formatTime12h(w.start)} – {formatTime12h(w.end)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-            <span>24h Grid Load Index</span>
-            <span className="text-slate-200 font-semibold">{advisor.current_load_index} / 100</span>
-          </div>
-          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{
-                width: `${Math.min(100, Math.max(0, advisor.current_load_index))}%`,
-                backgroundColor: tierStyle.bar,
-              }}
-            />
-          </div>
-          <div className="mt-3 text-xs text-slate-300">
-            {advisor.next_off_peak_at ? (
-              <span>
-                Next off-peak window starts at <strong className="text-emerald-300">{advisor.next_off_peak_at} IST</strong>
+        <div className="mt-5 rounded-2xl border border-[#EDE5D8] bg-[#FAF6F0]/70 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-[#231F1B]">{t.chartTitle24h}</h3>
+            <div className="flex items-center gap-3 text-xs font-semibold text-[#5C534A]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> {t.legendCheap}
               </span>
-            ) : (
-              <span>
-                Currently in off-peak; next peak starts at{" "}
-                <strong className="text-rose-300">{advisor.next_peak_at || "06:00"} IST</strong>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> {t.legendNormal}
               </span>
-            )}
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-600" /> {t.legendBusy}
+              </span>
+            </div>
+          </div>
+
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={advisor.hourly_profile} margin={{ top: 14, right: 8, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6DDD0" vertical={false} />
+                <XAxis
+                  dataKey="time"
+                  tickFormatter={formatShortHour12h}
+                  tick={{ fill: "#5C534A", fontSize: 11 }}
+                  interval={3}
+                  axisLine={{ stroke: "#D8CEC0" }}
+                  tickLine={false}
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  tick={{ fill: "#5C534A", fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip content={<ChartTooltip t={t} />} cursor={{ fill: "rgba(234, 88, 12, 0.08)" }} />
+                <ReferenceLine
+                  x={currentTimeSlot}
+                  stroke="#EA580C"
+                  strokeWidth={2}
+                  strokeDasharray="4 4"
+                  label={{
+                    value: t.nowLabel,
+                    position: "top",
+                    fill: "#EA580C",
+                    fontSize: 11,
+                    fontWeight: 800,
+                  }}
+                />
+                <Bar dataKey="load_index" radius={[6, 6, 0, 0]}>
+                  {advisor.hourly_profile.map((entry) => {
+                    const color = (TIER_VISUAL[entry.tier] || TIER_VISUAL.normal).bar;
+                    const isCurrent = entry.time === currentTimeSlot;
+                    return (
+                      <Cell
+                        key={entry.hour}
+                        fill={color}
+                        fillOpacity={isCurrent ? 1 : 0.8}
+                        stroke={isCurrent ? "#231F1B" : "none"}
+                        strokeWidth={isCurrent ? 1.5 : 0}
+                      />
+                    );
+                  })}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
-      </div>
-
-      {/* Winter Action Tip */}
-      {advisor.winter_tip && (
-        <div className="mt-4 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-100">
-          <span className="font-semibold text-cyan-300">Winter Grid Tip: </span>
-          {advisor.winter_tip}
-        </div>
-      )}
-
-      {/* 24-Hour Tariff & Grid Load Chart */}
-      <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-slate-200">
-            24-Hour Winter Grid Load &amp; Tariff Profile
-          </h3>
-          <div className="flex items-center gap-4 text-xs text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> Off-Peak
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-sky-400" /> Normal
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> Peak
-            </span>
-          </div>
-        </div>
-
-        <div className="h-56 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={advisor.hourly_profile} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-              <XAxis
-                dataKey="time"
-                tick={{ fill: "#94a3b8", fontSize: 11 }}
-                interval={2}
-                axisLine={{ stroke: "#334155" }}
-                tickLine={false}
-              />
-              <YAxis
-                domain={[0, 100]}
-                tick={{ fill: "#94a3b8", fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(148, 163, 184, 0.08)" }} />
-              <ReferenceLine
-                x={currentTimeSlot}
-                stroke="#22d3ee"
-                strokeWidth={2}
-                strokeDasharray="4 4"
-                label={{
-                  value: "Now",
-                  position: "top",
-                  fill: "#22d3ee",
-                  fontSize: 11,
-                }}
-              />
-              <Bar dataKey="load_index" radius={[4, 4, 0, 0]}>
-                {advisor.hourly_profile.map((entry) => {
-                  const color = (TIER_STYLES[entry.tier] || TIER_STYLES.normal).bar;
-                  const isCurrent = entry.time === currentTimeSlot;
-                  return (
-                    <Cell
-                      key={entry.hour}
-                      fill={color}
-                      fillOpacity={isCurrent ? 1 : 0.78}
-                      stroke={isCurrent ? "#ffffff" : "none"}
-                      strokeWidth={isCurrent ? 1.5 : 0}
-                    />
-                  );
-                })}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-# GeyserGuard
+# LoadLens
 
 **A zero-hardware winter morning load scheduler and city peak-load advisor that prevents MCB trips and peak-tariff spikes for Indian homes and hostels.**
 
@@ -6,11 +6,11 @@ Built by **Team GMR** (**Rohit Patil**, **Mrunal Bhavsar**, **Gautami Desale**) 
 
 ---
 
-## Why GeyserGuard?
+## Why LoadLens?
 
 During Indian winter mornings, running high-wattage appliances simultaneously—such as a storage geyser (`2000 W`), room heater (`1500–2000 W`), electric kettle (`1500 W`), and induction cooktop (`1800 W`)—trips MCB breakers in `3 kW` hostels and `5 kW` homes and pushes usage into peak electricity tariff hours.
 
-GeyserGuard solves this in pure software across two layers:
+LoadLens solves this in pure software across two layers:
 1. **Layer 1 — Macro City Peak-Load Advisor:** Loads immediately on page open with live IST peak/normal/off-peak grid status, active `₹/kWh` tariff rates, next off-peak window, actionable winter tips, and a 24-hour Recharts tariff/load curve for **Mumbai, Pune, Delhi, Bengaluru, and Shirpur**.
 2. **Layer 2 — Micro Morning Load Scheduler & Smart Conflict Engine:** Takes an MCB breaker limit (`W`/`kW`), morning window, and appliances (`watts`, `duration_mins`, `ready_by`, `priority`, `flexible`) and computes a staggered, conflict-free schedule that never exceeds the breaker limit—or returns `status: "conflict"` with **1–2 verified, one-click trade-off suggestions** when a combination is physically impossible.
 
@@ -26,19 +26,21 @@ AWS Amplify (React + Vite + Tailwind v4 + Recharts)
     │  HTTPS (REST / JSON)
     ▼
 Amazon API Gateway (HTTP API)
-    ├──► GET  /city-advisor ──► AWS Lambda: city_advisor ──► Amazon DynamoDB (GeyserGuardData)
-    └──► POST /optimize     ──► AWS Lambda: optimizer    ──► Amazon DynamoDB (GeyserGuardData)
+    ├──► GET  /city-advisor ──► AWS Lambda: city_advisor ──► Amazon DynamoDB (LoadLensData)
+    ├──► POST /optimize     ──► AWS Lambda: optimizer    ──► Amazon DynamoDB (LoadLensData)
+    └──► POST /alerts       ──► AWS Lambda: alerts       ──► Amazon SNS + EventBridge + DynamoDB
                                         │
                                         └──► Amazon CloudWatch (Structured JSON Logs)
 ```
 
-| AWS Service | Role in GeyserGuard |
+| AWS Service | Role in LoadLens |
 | :--- | :--- |
 | **AWS Amplify** | Hosts the React + Vite frontend (`frontend/`). |
 | **Amazon API Gateway** | Exposes `GET /city-advisor` and `POST /optimize` with CORS. |
-| **AWS Lambda** | Python serverless handlers (`backend/city_advisor/` & `backend/optimizer/`). |
-| **Amazon DynamoDB** | Single-table store (`GeyserGuardData`, keys `pk` / `sk`) seeded from `data/`. |
-| **Amazon CloudWatch** | Captures structured JSON execution logs from both Lambda functions. |
+| **AWS Lambda** | Python serverless handlers (`backend/city_advisor/`, `backend/optimizer/`, `backend/alerts/`). |
+| **Amazon DynamoDB** | Single-table store (`LoadLensData`, keys `pk` / `sk`) seeded from `data/` + alert audit logs. |
+| **Amazon SNS & EventBridge** | Sends morning appliance switch-on reminders and schedule activation events (`POST /alerts`). |
+| **Amazon CloudWatch** | Captures structured JSON execution logs from all Lambda functions. |
 
 ---
 
@@ -53,6 +55,7 @@ WinterHack/
 ├── backend/
 │   ├── city_advisor/          # Lambda: GET /city-advisor + unit tests
 │   ├── optimizer/             # Lambda: POST /optimize + conflict engine + unit tests
+│   ├── alerts/                # Lambda: POST /alerts (Amazon SNS + EventBridge) + unit tests
 │   ├── seed_dynamodb.py       # Idempotent DynamoDB table creator & Decimal seeder
 │   ├── local_server.py        # Local HTTP bridge for offline/dev testing
 │   ├── package_lambdas.py     # Builds dist/lambdas/*.zip for AWS Lambda upload
@@ -81,7 +84,7 @@ Terminal 1 (Local API on `http://127.0.0.1:8000` using `USE_LOCAL_DATA=true`):
 ```powershell
 python backend/local_server.py
 ```
-*(Pass `--use-aws` once your AWS credentials and `GeyserGuardData` table are configured.)*
+*(Pass `--use-aws` once your AWS credentials and `LoadLensData` table are configured.)*
 
 Terminal 2 (Frontend on `http://localhost:5173`):
 ```powershell
@@ -94,31 +97,35 @@ npm run dev
 
 ## AWS Deployment Guide
 
-### 1. Seed Amazon DynamoDB (`GeyserGuardData`)
+### 1. Seed Amazon DynamoDB (`LoadLensData`)
 Preview items offline first:
 ```powershell
 python backend/seed_dynamodb.py --dry-run
 ```
-Create the `GeyserGuardData` table (`pk` HASH, `sk` RANGE, `PAY_PER_REQUEST`) and upsert all 8 seed items (`5` cities + `3` presets):
+Create the `LoadLensData` table (`pk` HASH, `sk` RANGE, `PAY_PER_REQUEST`) and upsert all 8 seed items (`5` cities + `3` presets):
 ```powershell
 pip install -r backend/requirements.txt
 python backend/seed_dynamodb.py --create-table --region ap-south-1
 ```
 
 ### 2. Package & Deploy AWS Lambda Functions
-Generate deployment zip bundles (`dist/lambdas/city_advisor.zip` and `dist/lambdas/optimizer.zip`):
+Generate deployment zip bundles (`dist/lambdas/city_advisor.zip`, `dist/lambdas/optimizer.zip`, and `dist/lambdas/alerts.zip`):
 ```powershell
 python backend/package_lambdas.py
 ```
 In AWS Lambda (`ap-south-1`, runtime **Python 3.12** or **Python 3.13**):
-1. Create an execution role with `AWSLambdaBasicExecutionRole` (for **CloudWatch Logs**) and DynamoDB read permissions (`dynamodb:GetItem`, `dynamodb:Scan`) on `GeyserGuardData`.
-2. Create two functions (`geyserguard-city-advisor` and `geyserguard-optimizer`), upload their `.zip` bundles, set handler to `lambda_function.lambda_handler`, and set environment variable `DYNAMODB_TABLE=GeyserGuardData` (leave `USE_LOCAL_DATA` unset or `false`).
+1. Create an execution role with `AWSLambdaBasicExecutionRole` (for **CloudWatch Logs**), DynamoDB read/write permissions (`dynamodb:GetItem`, `dynamodb:Scan`, `dynamodb:PutItem`) on `LoadLensData`, plus `sns:Publish` and `events:PutEvents` for alerts.
+2. Create an **Amazon SNS** topic (e.g., `LoadLensAlerts`) and subscribe your demo email address (confirm the subscription email).
+3. Create three functions (`loadlens-city-advisor`, `loadlens-optimizer`, `loadlens-alerts`), upload their `.zip` bundles, set handler to `lambda_function.lambda_handler`, and configure:
+   - `DYNAMODB_TABLE=LoadLensData` on all 3 Lambdas
+   - `SNS_TOPIC_ARN=<your-sns-topic-arn>` and `EVENTBRIDGE_BUS_NAME=default` on `loadlens-alerts`
 
 ### 3. Configure Amazon API Gateway
 1. Create an **HTTP API** in Amazon API Gateway.
 2. Add routes:
-   - `GET /city-advisor` → `geyserguard-city-advisor`
-   - `POST /optimize` → `geyserguard-optimizer`
+   - `GET /city-advisor` → `loadlens-city-advisor`
+   - `POST /optimize` → `loadlens-optimizer`
+   - `POST /alerts` → `loadlens-alerts`
 3. Enable CORS (`Allow-Origin: *`, `Allow-Methods: GET, POST, OPTIONS`, `Allow-Headers: Content-Type, Authorization`).
 4. Copy the Invoke URL (e.g., `https://<api-id>.execute-api.ap-south-1.amazonaws.com`).
 

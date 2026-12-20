@@ -1,4 +1,4 @@
-"""Idempotent Amazon DynamoDB seeder for GeyserGuardData."""
+"""Idempotent Amazon DynamoDB seeder for LoadLensData."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ except ImportError:
     boto3 = None
     ClientError = Exception
 
-DEFAULT_TABLE_NAME = "GeyserGuardData"
+DEFAULT_TABLE_NAME = "LoadLensData"
 
 
 def to_dynamodb_decimals(value: Any) -> Any:
@@ -55,7 +55,7 @@ def load_seed_items(data_dir: Path | None = None) -> list[dict[str, Any]]:
 
 
 def ensure_table_exists(dynamodb_client: Any, table_name: str) -> None:
-    """Create the GeyserGuardData table (pk, sk) if it does not exist yet."""
+    """Create the LoadLensData table (pk, sk) if it does not exist yet."""
     try:
         dynamodb_client.describe_table(TableName=table_name)
         print(f"Table '{table_name}' already exists.")
@@ -110,7 +110,7 @@ def seed_table(table_name: str, region: str | None = None, create_table: bool = 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Seed GeyserGuardData DynamoDB table from data/*.json")
+    parser = argparse.ArgumentParser(description="Seed LoadLensData DynamoDB table from data/*.json")
     parser.add_argument("--table", default=os.getenv("DYNAMODB_TABLE", DEFAULT_TABLE_NAME), help="DynamoDB table name")
     parser.add_argument("--region", default=os.getenv("AWS_REGION"), help="AWS region (e.g. ap-south-1)")
     parser.add_argument("--create-table", action="store_true", help="Create the table if it does not exist")
